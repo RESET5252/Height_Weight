@@ -38,10 +38,8 @@ function readRecords_() {
   const out = [];
 
   values.forEach(row => {
-    const d = row[0];
-    if (!(d instanceof Date)) return;
-
-    const date = Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const date = normalizeSheetDate_(row[0]);
+    if (!date) return;
     [
       { child: 'JAY', age: row[1], height: row[2], weight: row[3] },
       { child: 'RUI', age: row[4], height: row[5], weight: row[6] },
@@ -114,4 +112,24 @@ function output_(obj, callback) {
   }
   return ContentService.createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+
+// Accept native date cells as well as dates imported/stored as text.
+function normalizeSheetDate_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  if (typeof value === 'string') {
+    const s = value.trim();
+    let m = s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    m = s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+    if (m) return m[3] + '-' + String(m[1]).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0');
+  }
+  if (typeof value === 'number' && isFinite(value)) {
+    const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+    if (!isNaN(d.getTime())) return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+  }
+  return '';
 }
