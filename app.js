@@ -48,7 +48,7 @@ function renderChart(){
     pointHoverBackgroundColor:COLORS[c],
     pointHoverBorderColor:'#ffffff'
   }));
-  $('chartTitle').textContent=key==='height'?'키 성장 비교':'몸무게 성장 비교';
+  $('chartTitle').textContent=key==='height'?'키 성장 비교 (cm)':'몸무게 성장 비교 (kg)';
   $('chartUnit').textContent='';
   $('legend').innerHTML=['JAY','RUI','YUI'].map(c=>'<span class="legend-item"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</span>').join('');
 
