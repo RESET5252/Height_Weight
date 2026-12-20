@@ -26,7 +26,69 @@ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setT
 function render(){renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
 function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=null).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-meta">최근 키 '+(h?h.date:'기록 없음')+'</div><div class="summary-meta" style="margin-top:6px">몸무게 '+(w?fmt(w.weight)+' kg':'기록 없음')+'</div></article>'}).join('')}
-function renderChart(){const key=metric;const datasets=['JAY','RUI','YUI'].map(c=>({label:c,data:records.filter(r=>r.child===c&&r[key]!=null&&r.ageMonths!=null).map(r=>({x:Number(r.ageMonths),y:Number(r[key]),date:r.date})).sort((a,b)=>a.x-b.x),borderColor:COLORS[c],backgroundColor:COLORS[c],pointRadius:3,pointHoverRadius:6,pointBorderWidth:2,pointBackgroundColor:'#fff',borderWidth:2.5,tension:.28,spanGaps:false}));$('chartTitle').textContent=key==='height'?'키 성장 비교':'몸무게 성장 비교';$('chartUnit').textContent=key==='height'?'cm':'kg';if(chart)chart.destroy();chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options:{responsive:true,maintainAspectRatio:false,showLine:true,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#27334d',padding:12,displayColors:true,callbacks:{title:items=>items.length?items[0].raw.x+'개월 · '+items[0].raw.date:'',label:item=>item.dataset.label+'  '+item.raw.y+(key==='height'?' cm':' kg')}}},scales:{x:{type:'linear',title:{display:true,text:'나이 (개월)',color:'#9ba0ad',font:{size:10}},grid:{color:'#f0f1f5'},ticks:{color:'#9ba0ad',font:{size:10},callback:v=>v+'개월'}},y:{title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:'#9ba0ad',font:{size:10}},grid:{color:'#f0f1f5'},ticks:{color:'#9ba0ad',font:{size:10}}}}}});$('legend').innerHTML=['JAY','RUI','YUI'].map(c=>'<span class="legend-item"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</span>').join('')}
+function renderChart(){
+  const key=metric;
+  const datasets=['JAY','RUI','YUI'].map(c=>({
+    label:c,
+    data:records
+      .filter(r=>r.child===c&&r[key]!=null&&r.ageMonths!=null)
+      .map(r=>({x:Number(r.ageMonths)/12,y:Number(r[key]),date:r.date}))
+      .sort((a,b)=>a.x-b.x),
+    borderColor:COLORS[c],
+    backgroundColor:COLORS[c],
+    showLine:false,
+    pointRadius:5,
+    pointHoverRadius:8,
+    pointBorderWidth:1.5,
+    pointBackgroundColor:COLORS[c]
+  }));
+  $('chartTitle').textContent=key==='height'?'키 성장 비교':'몸무게 성장 비교';
+  $('chartUnit').textContent=key==='height'?'cm':'kg';
+  $('legend').innerHTML=['JAY','RUI','YUI'].map(c=>'<span class="legend-item"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</span>').join('');
+
+  const options={
+    responsive:true,
+    maintainAspectRatio:false,
+    interaction:{mode:'nearest',intersect:false},
+    animation:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'#27334d',
+        padding:12,
+        displayColors:true,
+        callbacks:{
+          title:items=>items.length?items[0].raw.x.toFixed(1)+'세 · '+items[0].raw.date:'',
+          label:item=>item.dataset.label+'  '+item.raw.y+(key==='height'?' cm':' kg')
+        }
+      }
+    },
+    scales:{
+      x:{
+        type:'linear',
+        title:{display:true,text:'만 나이 (세)',color:'#9ba0ad',font:{size:10}},
+        min:0,
+        ticks:{color:'#9ba0ad',stepSize:2,callback:v=>Math.round(v)+'세'},
+        grid:{color:'#f0f1f5'}
+      },
+      y:{
+        min:0,
+        max:key==='height'?190:undefined,
+        title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:'#9ba0ad',font:{size:10}},
+        grid:{color:'#f0f1f5'},
+        ticks:{color:'#9ba0ad'}
+      }
+    }
+  };
+
+  if(chart){
+    chart.data.datasets=datasets;
+    chart.options=options;
+    chart.update('none');
+  }else{
+    chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options});
+  }
+}
 function renderRecent(){const sorted=[...records].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);$('recentList').innerHTML=sorted.length?sorted.map(r=>'<div class="recent-row"><div class="recent-who"><span class="avatar '+r.child.toLowerCase()+'">'+r.child[0]+'</span><div><b>'+r.child+'</b><small>'+r.date+' · '+r.ageMonths+'개월</small></div></div><div class="recent-num">'+(r.height==null?'—':fmt(r.height))+' <small>cm</small></div><div class="recent-num">'+(r.weight==null?'—':fmt(r.weight))+' <small>kg</small></div></div>').join(''):'<div class="empty">아직 기록이 없습니다. 엑셀 파일을 가져오거나 새 기록을 입력해 주세요.</div>'}
 function importWorkbook(file){const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true});let added=[];for(let i=2;i<rows.length;i++){const row=rows[i];if(!row||!row[0])continue;let date=row[0] instanceof Date?row[0].toISOString().slice(0,10):String(row[0]).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;const ageJay=Number(row[1]),ageRui=Number(row[4]);[['JAY',ageJay,row[2],row[3]],['RUI',ageRui,row[5],row[6]],['YUI',ageRui,row[7],row[8]]].forEach(([child,age,h,w])=>{if((Number.isFinite(Number(h))&&h!==null&&h!=='')||(Number.isFinite(Number(w))&&w!==null&&w!=='')){added.push({child,date,ageMonths:Number.isFinite(age)?Math.round(age*12*10)/10:null,height:h==null||h===''?null:Number(h),weight:w==null||w===''?null:Number(w)})}})}if(!added.length)throw new Error('측정 데이터를 찾지 못했습니다.');const unique=[...new Map(added.map(r=>[r.child+'|'+r.date,r])).values()];records=records.filter(old=>!unique.some(n=>n.child===old.child&&n.date===old.date));records.push(...unique);save();if(localStorage.getItem(SYNC_URL_KEY)&&localStorage.getItem(SYNC_TOKEN_KEY))Promise.all(unique.map(r=>syncPush(r))).then(()=>syncPull()).catch(()=>toast('일부 기록의 시트 저장에 실패했습니다.'));toast(unique.length+'개 측정 기록을 가져왔습니다.')}catch(err){toast('가져오기에 실패했습니다: '+err.message)}};reader.readAsArrayBuffer(file)}
 applyTheme(localStorage.getItem(THEME_STORE)||'light');$('syncSettings').onclick=()=>{const url=prompt('Google Apps Script 웹 앱 URL을 입력하세요.',localStorage.getItem(SYNC_URL_KEY)||'');if(url===null)return;const token=prompt('Apps Script의 SYNC_TOKEN을 입력하세요.',localStorage.getItem(SYNC_TOKEN_KEY)||'');if(token===null)return;if(!url.trim()||!token.trim()){toast('URL과 토큰을 모두 입력해 주세요.');return}localStorage.setItem(SYNC_URL_KEY,url.trim());localStorage.setItem(SYNC_TOKEN_KEY,token.trim());syncPull().then(()=>toast('Google Sheets 동기화 완료')).catch(e=>toast('연결 실패: '+e.message))};if(localStorage.getItem(SYNC_URL_KEY)&&localStorage.getItem(SYNC_TOKEN_KEY)){syncPull().catch(()=>toast('Google Sheets 동기화 실패'));setInterval(()=>syncPull().catch(()=>{}),60000)}$('syncNow').onclick=()=>{if(!localStorage.getItem(SYNC_URL_KEY)||!localStorage.getItem(SYNC_TOKEN_KEY)){toast('먼저 ⚙ 설정에서 시트 주소와 토큰을 입력해 주세요.');return}syncPull().then(()=>toast('동기화 완료 · '+records.length+'개 기록을 불러왔습니다.')).catch(e=>toast('동기화 실패: '+e.message))};$('themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(THEME_STORE,next);applyTheme(next)};$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{if(e.target.files[0])importWorkbook(e.target.files[0]);e.target.value=''};
