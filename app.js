@@ -1,7 +1,7 @@
 const COLORS={JAY:'#4a7dd6',RUI:'#2fb3c9',YUI:'#e86a92'};
 const STORE='growing-together-records-v1';let records=JSON.parse(localStorage.getItem(STORE)||'[]');let metric='height';let chart;
 const $=id=>document.getElementById(id);const fmt=n=>Number(n).toFixed(1);
-const BIRTHDAYS={JAY:'2009-11-11',RUI:'2015-05-20',YUI:'2015-05-20'};
+const BIRTHDAYS={JAY:'2009-11-11',RUI:'2015-02-02',YUI:'2015-02-02'};
 function ageInMonths(child,dateText){
   const [y,m,d]=dateText.split('-').map(Number);
   const [by,bm,bd]=BIRTHDAYS[child].split('-').map(Number);
@@ -23,7 +23,8 @@ function jsonp(params){return new Promise((resolve,reject)=>{const cb='gcb_'+Dat
 async function syncPull(){if(syncing)return;const token=localStorage.getItem(SYNC_TOKEN_KEY);if(!token)return;syncing=true;try{const res=await jsonp({action:'list',token});if(!res.ok)throw new Error(res.error||'sync error');const merged=new Map(records.map(r=>[r.child+'|'+r.date,r]));(res.records||[]).forEach(r=>merged.set(r.child+'|'+r.date,r));records=(res.records||[]);localStorage.setItem(STORE,JSON.stringify(records));render()}finally{syncing=false}}
 async function syncPush(record){const token=localStorage.getItem(SYNC_TOKEN_KEY);if(!token||!record)return;const res=await jsonp({action:'upsert',token,record:JSON.stringify(record)});if(!res.ok)throw new Error(res.error||'sync error')}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
-function render(){renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
+function normalizeAges(){records.forEach(r=>{const a=ageInMonths(r.child,r.date);if(a!=null)r.ageMonths=a})}
+function render(){normalizeAges();renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
 function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=null).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-value summary-weight">'+(w?fmt(w.weight):'—')+' <small>kg</small></div></article>'}).join('')}
 function renderChart(){
