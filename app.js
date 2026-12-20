@@ -72,8 +72,6 @@ function renderChart(){
         grid:{color:'#f0f1f5'}
       },
       y:{
-        min:0,
-        max:key==='height'?190:undefined,
         title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:'#9ba0ad',font:{size:10}},
         grid:{color:'#f0f1f5'},
         ticks:{color:'#9ba0ad'}
