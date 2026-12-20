@@ -35,3 +35,7 @@
 .sync-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:2px 0 18px}
 .sync-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
 .sync-actions .primary-btn span{margin:0}
+
+.records-panel .section-heading{gap:10px;flex-wrap:wrap}
+.delta{display:block;font-size:10px;font-weight:600;margin-top:2px}
+.delta.up{color:#2e9e6b}.delta.down{color:#d64f7e}.delta.flat{color:#a1a6b2}
