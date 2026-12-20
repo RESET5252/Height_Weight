@@ -25,3 +25,13 @@
 }
 .summary-card .summary-weight{font-size:25px;font-weight:700}
 @media(max-width:680px){.summary-card .summary-weight{font-size:19px}}
+
+.sync-dialog{border:0;border-radius:20px;padding:26px;width:min(92vw,440px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(20,28,48,.25)}
+.sync-dialog::backdrop{background:rgba(15,20,35,.45)}
+.sync-dialog h3{margin:0 0 18px;font-size:17px}
+.sync-dialog label{display:flex;flex-direction:column;gap:7px;font-size:11px;font-weight:600;color:#7d8494;margin-bottom:14px}
+.sync-dialog input{border:1px solid #e9ebf1;background:#fbfcfe;border-radius:10px;padding:12px;color:var(--ink);outline:none;font-size:13px}
+:root[data-theme="dark"] .sync-dialog input{background:#151c2a;border-color:#39435a}
+.sync-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:2px 0 18px}
+.sync-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+.sync-actions .primary-btn span{margin:0}

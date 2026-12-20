@@ -25,4 +25,4 @@
 </main><footer>Made with care · Growing Together <button id="exportBtn" class="text-btn">데이터 백업 ↓</button></footer>
 <div id="toast" role="status" class="toast"></div>
 <script src="app.js"></script>
-</body></html>
+<dialog id="syncDialog" class="sync-dialog"><form method="dialog" id="syncForm"><h3>구글 시트 연결 설정</h3><label>웹 앱 URL<input id="syncUrl" type="url" placeholder="https://script.google.com/..." autocomplete="off"></label><label>SYNC_TOKEN<input id="syncToken" type="text" placeholder="스크립트 토큰" autocomplete="off"></label><p class="sync-hint">두 값을 각각 복사해서 붙여넣은 뒤 저장하세요. 입력 중 다른 앱으로 이동해도 내용이 유지됩니다.</p><div class="sync-actions"><button type="button" id="syncCancel" class="text-btn">취소</button><button type="submit" class="primary-btn">저장하고 동기화</button></div></form></dialog></body></html>
