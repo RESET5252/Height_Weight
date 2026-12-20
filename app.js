@@ -48,7 +48,7 @@ function renderChart(){
     pointHoverBorderColor:'#ffffff'
   }));
   $('chartTitle').textContent=key==='height'?'키 성장 비교':'몸무게 성장 비교';
-  $('chartUnit').textContent=key==='height'?'cm':'kg';
+  $('chartUnit').textContent='';
   $('legend').innerHTML=['JAY','RUI','YUI'].map(c=>'<span class="legend-item"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</span>').join('');
 
   const options={
@@ -71,14 +71,12 @@ function renderChart(){
     scales:{
       x:{
         type:'linear',
-        title:{display:true,text:'만 나이 (세)',color:tickColor,font:{size:10}},
         min:0,
         ticks:{color:tickColor,stepSize:2,callback:v=>Math.round(v)+'세'},
         grid:{color:gridColor},
         border:{display:false}
       },
       y:{
-        title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:tickColor,font:{size:10}},
         grid:{color:gridColor},
         border:{display:false},
         ticks:{color:tickColor,maxTicksLimit:7}
