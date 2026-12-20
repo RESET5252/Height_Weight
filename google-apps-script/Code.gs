@@ -99,9 +99,7 @@ function upsertRecord_(r) {
       ? { age: 5, height: 6, weight: 7 }
       : { age: 5, height: 8, weight: 9 };
 
-  if (r.ageMonths != null && r.ageMonths !== '') {
-    sh.getRange(rowNum, map.age).setValue(Number(r.ageMonths) / 12);
-  }
+  // Keep the spreadsheet's age formula intact; the app must not overwrite it.
   sh.getRange(rowNum, map.height).setValue(r.height == null ? '' : Number(r.height));
   sh.getRange(rowNum, map.weight).setValue(r.weight == null ? '' : Number(r.weight));
 }
