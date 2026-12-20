@@ -44,3 +44,6 @@
 .sync-dialog[hidden]{display:none}
 
 .sync-dialog{z-index:9999}.sync-actions button{position:relative;z-index:10000;touch-action:manipulation}
+
+.sync-dialog{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto}
+.sync-dialog *{pointer-events:auto}
