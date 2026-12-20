@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fb"><meta name="description" content="아이들의 키와 몸무게 성장 기록">
   <title>우리 아이 성장일지</title>
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="stylesheet" href="styles.css?v=26">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -24,5 +24,5 @@
 <form id="recordForm" class="form-grid"><label>아이<select id="child" required><option>JAY</option><option>RUI</option><option>YUI</option></select></label><label>측정 날짜<input id="date" type="date" required></label><label>만 나이 (세)<input id="age" type="number" min="0" max="30" step=".1" placeholder="예: 11.0" required></label><label>키 (cm)<input id="height" type="number" min="30" max="230" step=".1" placeholder="선택"></label><label>몸무게 (kg)<input id="weight" type="number" min="1" max="200" step=".1" placeholder="선택"></label><button class="primary-btn" type="submit">기록 저장하기 <span>↗</span></button></form><p class="privacy-hint">Google Sheets 연결 시 여러 기기에서 기록을 동기화합니다.</p></section>
 </main><footer>Made with care · Growing Together <button id="exportBtn" class="text-btn">데이터 백업 ↓</button></footer>
 <div id="toast" role="status" class="toast"></div>
-<script src="app.js"></script>
+<script src="app.js?v=26"></script>
 <div id="syncDialog" class="sync-dialog" hidden><div id="syncForm"><h3>구글 시트 연결 설정</h3><label>웹 앱 URL<input id="syncUrl" type="text" inputmode="url" placeholder="https://script.google.com/..." autocomplete="off"></label><label>SYNC_TOKEN<input id="syncToken" type="text" placeholder="스크립트 토큰" autocomplete="off"></label><p class="sync-hint">두 값을 각각 복사해서 붙여넣은 뒤 저장하세요. 입력 중 다른 앱으로 이동해도 내용이 유지됩니다.</p><p class="sync-hint" id="syncStatus"></p><div class="sync-actions"><button type="button" id="syncCancel" class="text-btn">취소</button><button type="button" id="syncSave" class="primary-btn">저장하고 동기화</button></div></div></div></body></html>
