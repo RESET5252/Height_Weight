@@ -1,4 +1,4 @@
-const COLORS={JAY:'#7c72d8',RUI:'#ed9b72',YUI:'#56b7a5'};
+const COLORS={JAY:'#4a7dd6',RUI:'#2fb3c9',YUI:'#e86a92'};
 const STORE='growing-together-records-v1';let records=JSON.parse(localStorage.getItem(STORE)||'[]');let metric='height';let chart;
 const $=id=>document.getElementById(id);const fmt=n=>Number(n).toFixed(1);
 const BIRTHDAYS={JAY:'2009-11-11',RUI:'2015-05-20',YUI:'2015-05-20'};
@@ -28,6 +28,9 @@ function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=nul
 function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-meta">최근 키 '+(h?h.date:'기록 없음')+'</div><div class="summary-meta summary-weight">몸무게 '+(w?fmt(w.weight)+' kg':'기록 없음')+'</div></article>'}).join('')}
 function renderChart(){
   const key=metric;
+  const dark=document.documentElement.dataset.theme==='dark';
+  const gridColor=dark?'rgba(255,255,255,0.07)':'#eef0f6';
+  const tickColor=dark?'#8b93a7':'#9ba0ad';
   const datasets=['JAY','RUI','YUI'].map(c=>({
     label:c,
     data:records
@@ -35,12 +38,18 @@ function renderChart(){
       .map(r=>({x:Number(r.ageMonths)/12,y:Number(r[key]),date:r.date}))
       .sort((a,b)=>a.x-b.x),
     borderColor:COLORS[c],
-    backgroundColor:COLORS[c],
-    showLine:false,
-    pointRadius:window.matchMedia('(max-width:680px)').matches?3.8:5,
+    backgroundColor:COLORS[c]+'22',
+    showLine:true,
+    tension:0.35,
+    borderWidth:2.5,
+    fill:true,
+    pointRadius:window.matchMedia('(max-width:680px)').matches?3.2:4.2,
     pointHoverRadius:window.matchMedia('(max-width:680px)').matches?6:8,
-    pointBorderWidth:1.5,
-    pointBackgroundColor:COLORS[c]
+    pointBorderWidth:2,
+    pointBorderColor:'#ffffff',
+    pointBackgroundColor:COLORS[c],
+    pointHoverBackgroundColor:COLORS[c],
+    pointHoverBorderColor:'#ffffff'
   }));
   $('chartTitle').textContent=key==='height'?'키 성장 비교':'몸무게 성장 비교';
   $('chartUnit').textContent=key==='height'?'cm':'kg';
@@ -50,7 +59,7 @@ function renderChart(){
     responsive:true,
     maintainAspectRatio:false,
     interaction:{mode:'nearest',intersect:false},
-    animation:false,
+    animation:{duration:600,easing:'easeOutQuart'},
     plugins:{
       legend:{display:false},
       tooltip:{
@@ -66,15 +75,17 @@ function renderChart(){
     scales:{
       x:{
         type:'linear',
-        title:{display:true,text:'만 나이 (세)',color:'#9ba0ad',font:{size:10}},
+        title:{display:true,text:'만 나이 (세)',color:tickColor,font:{size:10}},
         min:0,
-        ticks:{color:'#9ba0ad',stepSize:2,callback:v=>Math.round(v)+'세'},
-        grid:{color:'#f0f1f5'}
+        ticks:{color:tickColor,stepSize:2,callback:v=>Math.round(v)+'세'},
+        grid:{color:gridColor},
+        border:{display:false}
       },
       y:{
-        title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:'#9ba0ad',font:{size:10}},
-        grid:{color:'#f0f1f5'},
-        ticks:{color:'#9ba0ad'}
+        title:{display:true,text:key==='height'?'키 (cm)':'몸무게 (kg)',color:tickColor,font:{size:10}},
+        grid:{color:gridColor},
+        border:{display:false},
+        ticks:{color:tickColor,maxTicksLimit:7}
       }
     }
   };
