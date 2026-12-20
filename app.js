@@ -25,7 +25,7 @@ async function syncPush(record){const token=localStorage.getItem(SYNC_TOKEN_KEY)
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
 function render(){renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
 function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=null).sort((a,b)=>b.date.localeCompare(a.date))[0]}
-function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-meta">최근 키 '+(h?h.date:'기록 없음')+'</div><div class="summary-meta" style="margin-top:6px">몸무게 '+(w?fmt(w.weight)+' kg':'기록 없음')+'</div></article>'}).join('')}
+function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-meta">최근 키 '+(h?h.date:'기록 없음')+'</div><div class="summary-meta summary-weight">몸무게 '+(w?fmt(w.weight)+' kg':'기록 없음')+'</div></article>'}).join('')}
 function renderChart(){
   const key=metric;
   const datasets=['JAY','RUI','YUI'].map(c=>({
