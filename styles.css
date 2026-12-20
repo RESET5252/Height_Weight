@@ -39,3 +39,6 @@
 .records-panel .section-heading{gap:10px;flex-wrap:wrap}
 .delta{display:block;font-size:10px;font-weight:600;margin-top:2px}
 .delta.up{color:#2e9e6b}.delta.down{color:#d64f7e}.delta.flat{color:#a1a6b2}
+
+.sync-dialog{position:fixed;inset:0;margin:auto;height:fit-content;z-index:50}
+.sync-dialog[hidden]{display:none}
