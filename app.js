@@ -37,8 +37,8 @@ function renderChart(){
     borderColor:COLORS[c],
     backgroundColor:COLORS[c],
     showLine:false,
-    pointRadius:5,
-    pointHoverRadius:8,
+    pointRadius:window.matchMedia('(max-width:680px)').matches?3.8:5,
+    pointHoverRadius:window.matchMedia('(max-width:680px)').matches?6:8,
     pointBorderWidth:1.5,
     pointBackgroundColor:COLORS[c]
   }));
