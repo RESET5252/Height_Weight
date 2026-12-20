@@ -91,6 +91,8 @@ function upsertRecord_(r) {
   if (!rowNum) {
     rowNum = Math.max(last + 1, 3);
     sh.getRange(rowNum, 1).setValue(date);
+    sh.getRange(rowNum, 2).setFormula('=YEARFRAC(DATE(2009,11,11),A' + rowNum + ',1)');
+    sh.getRange(rowNum, 5).setFormula('=YEARFRAC(DATE(2015,5,20),A' + rowNum + ',1)');
   }
 
   const map = r.child === 'JAY'
