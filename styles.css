@@ -23,3 +23,5 @@
 .summary-name{font-size:14px}
 .summary-value{font-size:19px}
 }
+.summary-card .summary-weight{font-size:25px;font-weight:700}
+@media(max-width:680px){.summary-card .summary-weight{font-size:19px}}
