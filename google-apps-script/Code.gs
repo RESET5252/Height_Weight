@@ -133,3 +133,53 @@ function normalizeSheetDate_(value) {
   }
   return '';
 }
+
+// Run this function manually in the Apps Script editor to diagnose why the app receives zero records.
+// It logs counts and cell types only; it does not modify the spreadsheet.
+function diagnoseSheet() {
+  const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+  if (!sh) throw new Error('시트 탭을 찾을 수 없습니다: ' + SHEET_NAME);
+  const lastRow = sh.getLastRow();
+  if (lastRow < 3) {
+    Logger.log(JSON.stringify({ sheet: sh.getName(), lastRow: lastRow, rowsRead: 0 }));
+    return;
+  }
+  const range = sh.getRange(3, 1, lastRow - 2, 9);
+  const values = range.getValues();
+  const displayed = range.getDisplayValues();
+  let validDates = 0, populatedMeasurements = 0, returnedRecords = 0;
+  const samples = [];
+  values.forEach((row, i) => {
+    const normalized = normalizeSheetDate_(row[0]);
+    const hasMeasurement = [row[2], row[3], row[5], row[6], row[7], row[8]]
+      .some(v => v !== '' && v != null);
+    if (normalized) validDates++;
+    if (hasMeasurement) populatedMeasurements++;
+    if (normalized && hasMeasurement) returnedRecords += [
+      [row[2], row[3]], [row[5], row[6]], [row[7], row[8]]
+    ].filter(pair => pair.some(v => v !== '' && v != null)).length;
+    if (samples.length < 3) {
+      samples.push({
+        row: i + 3,
+        dateRaw: String(row[0]),
+        dateType: Object.prototype.toString.call(row[0]),
+        dateDisplay: displayed[i][0],
+        jayHeight: row[2],
+        jayWeight: row[3],
+        ruiHeight: row[5],
+        ruiWeight: row[6],
+        yuiHeight: row[7],
+        yuiWeight: row[8]
+      });
+    }
+  });
+  Logger.log(JSON.stringify({
+    sheet: sh.getName(),
+    lastRow: lastRow,
+    rowsRead: values.length,
+    validDates: validDates,
+    rowsWithMeasurements: populatedMeasurements,
+    expectedRecords: returnedRecords,
+    samples: samples
+  }, null, 2));
+}
