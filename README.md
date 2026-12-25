@@ -1,5 +1,8 @@
 # Growing Together — 아이 성장 기록
 
+**접속 주소:** https://reset5252.github.io/Height_Weight/
+
+
 모바일 반응형 PWA 시작 버전입니다. 세 아이(JAY, RUI, YUI)의 키·몸무게를 **나이(개월)** 기준으로 한 그래프에서 비교합니다.
 
 ## 현재 기능
