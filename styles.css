@@ -47,3 +47,5 @@
 
 .sync-dialog{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto}
 .sync-dialog *{pointer-events:auto}
+
+.sync-state{font-size:11px;font-weight:700;margin:8px 0 0;min-height:14px}
