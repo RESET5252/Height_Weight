@@ -127,7 +127,11 @@ function normalizeAges(){records.forEach(r=>{const a=ageInMonths(r.child,r.date)
 function render(){normalizeAges();renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
 function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=null).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-value summary-weight">'+(w?fmt(w.weight):'—')+' <small>kg</small></div></article>'}).join('')}
-let tooltipTimer=null,tooltipShownKey=null;
+let tooltipTimer=null,tooltipShownKey=null,tooltipToken=0;
+const CHILDREN=['JAY','RUI','YUI'];
+let visibleChildren=new Set(CHILDREN);
+try{const saved=JSON.parse(localStorage.getItem('growing-chart-visible-v1')||'null');if(Array.isArray(saved)){const valid=saved.filter(c=>CHILDREN.includes(c));if(valid.length)visibleChildren=new Set(valid)}}catch(e){}
+function saveVisibleChildren(){try{localStorage.setItem('growing-chart-visible-v1',JSON.stringify([...visibleChildren]))}catch(e){}}
 const lastLabelPlugin={
   id:'lastLabel',
   afterDatasetsDraw(chart){
@@ -147,17 +151,28 @@ const lastLabelPlugin={
     });
   }
 };
-function hideTooltip(){
-  clearTimeout(tooltipTimer);tooltipTimer=null;tooltipShownKey=null;
-  if(chart){chart.setActiveElements([]);if(chart.tooltip)chart.tooltip.setActiveElements([],{x:0,y:0});chart.update('none')}
+function scheduleTooltipHide(){
+  clearTimeout(tooltipTimer);
+  const token=++tooltipToken;
+  tooltipTimer=setTimeout(()=>{if(token===tooltipToken)hideTooltip()},1500);
 }
+function hideTooltip(){
+  clearTimeout(tooltipTimer);tooltipTimer=null;tooltipShownKey=null;tooltipToken++;
+  if(chart){chart.setActiveElements([]);if(chart.tooltip){chart.tooltip.setActiveElements([],{x:0,y:0});chart.tooltip.opacity=0}chart.update('none')}
+}
+const tooltipAutoHidePlugin={
+  id:'tooltipAutoHide',
+  afterDraw(c){
+    if(c.tooltip&&c.tooltip.opacity>0&&!tooltipTimer)scheduleTooltipHide();
+  }
+};
 function renderChart(){
   const key=metric;
   const dark=document.documentElement.dataset.theme==='dark';
   const gridColor=dark?'rgba(255,255,255,0.07)':'#eef0f6';
   const tickColor=dark?'#8b93a7':'#9ba0ad';
   const small=window.matchMedia('(max-width:680px)').matches;
-  const datasets=['JAY','RUI','YUI'].map(c=>({
+  const datasets=CHILDREN.filter(c=>visibleChildren.has(c)).map(c=>({
     label:c,
     data:records
       .filter(r=>r.child===c&&r[key]!=null&&r.ageMonths!=null)
@@ -188,11 +203,38 @@ function renderChart(){
   }));
   $('chartTitle').textContent=key==='height'?'키 성장 비교 (cm)':'몸무게 성장 비교 (kg)';
   $('chartUnit').textContent='';
-  $('legend').innerHTML=['JAY','RUI','YUI'].map(c=>'<span class="legend-item"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</span>').join('');
+  $('legend').innerHTML=CHILDREN.map(c=>{
+    const on=visibleChildren.has(c);
+    return '<button type="button" class="legend-item'+(on?'':' off')+'" data-child="'+c+'" aria-pressed="'+on+'" title="'+c+' 표시 '+(on?'끄기':'켜기')+'"><i class="dot" style="background:'+COLORS[c]+'"></i>'+c+'</button>';
+  }).join('');
+  document.querySelectorAll('#legend .legend-item').forEach(b=>b.onclick=()=>{
+    const c=b.dataset.child;
+    if(visibleChildren.has(c)){
+      if(visibleChildren.size===1){toast('한 명은 표시해야 해요.');return}
+      visibleChildren.delete(c);
+    }else visibleChildren.add(c);
+    saveVisibleChildren();renderChart();
+  });
+  const pts=datasets.flatMap(d=>d.data);
+  let xMin,xMax,yMin,yMax,xStep=2;
+  if(pts.length){
+    const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const xPad=Math.max(0.4,(maxX-minX)*0.04);
+    xMin=Math.max(0,Math.floor(minX-xPad));xMax=Math.ceil(maxX+xPad);
+    if(xMax-xMin<4){xMax=xMin+4}
+    xStep=(xMax-xMin)>10?2:((xMax-xMin)>5?1:0.5);
+    const yStep=(maxY-minY)>60?10:5;
+    const yPad=Math.max((maxY-minY)*0.08,key==='height'?3:1.5);
+    yMin=Math.max(0,Math.floor((minY-yPad)/yStep)*yStep);
+    yMax=Math.ceil((maxY+yPad)/yStep)*yStep;
+    if(yMax-yMin<yStep*2)yMax=yMin+yStep*2;
+  }
 
   const options={
     responsive:true,
     maintainAspectRatio:false,
+    events:['click'],
     interaction:{mode:'nearest',intersect:false},
     animation:{duration:600,easing:'easeOutQuart'},
     onClick:(event,elements)=>{
@@ -200,8 +242,7 @@ function renderChart(){
       const el=elements[0];const k=el.datasetIndex+':'+el.index;
       if(tooltipShownKey===k){hideTooltip();return}
       tooltipShownKey=k;
-      clearTimeout(tooltipTimer);
-      tooltipTimer=setTimeout(hideTooltip,2500);
+      scheduleTooltipHide();
     },
     plugins:{
       legend:{display:false},
@@ -210,6 +251,7 @@ function renderChart(){
         padding:12,
         displayColors:true,
         cornerRadius:10,
+        animation:{duration:120},
         callbacks:{
           title:items=>items.length?items[0].raw.x.toFixed(1)+'세 · '+items[0].raw.date:'',
           label:item=>item.dataset.label+'  '+item.raw.y+(key==='height'?' cm':' kg')
@@ -219,12 +261,15 @@ function renderChart(){
     scales:{
       x:{
         type:'linear',
-        min:0,
-        ticks:{color:tickColor,stepSize:2,callback:v=>Math.round(v)+'세'},
+        min:xMin,
+        max:xMax,
+        ticks:{color:tickColor,stepSize:xStep,callback:v=>(Number.isInteger(v)?v:v.toFixed(1))+'세'},
         grid:{color:gridColor},
         border:{display:false}
       },
       y:{
+        min:yMin,
+        max:yMax,
         grid:{color:gridColor},
         border:{display:false},
         ticks:{color:tickColor,maxTicksLimit:7}
@@ -232,12 +277,15 @@ function renderChart(){
     }
   };
 
+  clearTimeout(tooltipTimer);tooltipTimer=null;tooltipShownKey=null;tooltipToken++;
   if(chart){
     chart.data.datasets=datasets;
     chart.options=options;
+    chart.setActiveElements([]);
+    if(chart.tooltip){chart.tooltip.setActiveElements([],{x:0,y:0});chart.tooltip.opacity=0}
     chart.update('none');
   }else{
-    chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options,plugins:[lastLabelPlugin]});
+    chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options,plugins:[lastLabelPlugin,tooltipAutoHidePlugin]});
   }
 }
 function renderRecent(){
