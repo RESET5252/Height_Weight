@@ -127,11 +127,36 @@ function normalizeAges(){records.forEach(r=>{const a=ageInMonths(r.child,r.date)
 function render(){normalizeAges();renderSummary();renderChart();renderRecent();$('recordCount').textContent=records.length+'개 기록'}
 function latest(child,key){return records.filter(r=>r.child===child&&r[key]!=null).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 function renderSummary(){$('summary').innerHTML=['JAY','RUI','YUI'].map(c=>{let h=latest(c,'height'),w=latest(c,'weight');return '<article class="summary-card"><div class="summary-top"><span class="summary-name">'+c+'</span><span class="avatar '+c.toLowerCase()+'">'+c[0]+'</span></div><div class="summary-value">'+(h?fmt(h.height):'—')+' <small>cm</small></div><div class="summary-value summary-weight">'+(w?fmt(w.weight):'—')+' <small>kg</small></div></article>'}).join('')}
+let tooltipTimer=null,tooltipShownKey=null;
+const lastLabelPlugin={
+  id:'lastLabel',
+  afterDatasetsDraw(chart){
+    const {ctx,chartArea}=chart;const unit=metric==='height'?'cm':'kg';
+    chart.data.datasets.forEach((ds,di)=>{
+      if(!ds.data.length)return;
+      const meta=chart.getDatasetMeta(di);const pt=meta.data[meta.data.length-1];if(!pt)return;
+      const last=ds.data[ds.data.length-1];
+      const text=ds.label+' '+Number(last.y).toFixed(1)+unit;
+      ctx.save();ctx.font='700 11px "DM Sans","Noto Sans KR",sans-serif';
+      const w=ctx.measureText(text).width;
+      let x=Math.min(pt.x+8,chartArea.right-w-2);x=Math.max(x,chartArea.left+2);
+      let y=pt.y-10;if(ds.label==='YUI')y=pt.y+18;
+      y=Math.max(y,chartArea.top+12);y=Math.min(y,chartArea.bottom-4);
+      ctx.fillStyle=COLORS[ds.label];ctx.textAlign='left';ctx.textBaseline='middle';
+      ctx.fillText(text,x,y);ctx.restore();
+    });
+  }
+};
+function hideTooltip(){
+  clearTimeout(tooltipTimer);tooltipTimer=null;tooltipShownKey=null;
+  if(chart){chart.setActiveElements([]);if(chart.tooltip)chart.tooltip.setActiveElements([],{x:0,y:0});chart.update('none')}
+}
 function renderChart(){
   const key=metric;
   const dark=document.documentElement.dataset.theme==='dark';
   const gridColor=dark?'rgba(255,255,255,0.07)':'#eef0f6';
   const tickColor=dark?'#8b93a7':'#9ba0ad';
+  const small=window.matchMedia('(max-width:680px)').matches;
   const datasets=['JAY','RUI','YUI'].map(c=>({
     label:c,
     data:records
@@ -139,11 +164,24 @@ function renderChart(){
       .map(r=>({x:Number(r.ageMonths)/12,y:Number(r[key]),date:r.date}))
       .sort((a,b)=>a.x-b.x),
     borderColor:COLORS[c],
-    backgroundColor:COLORS[c],
-    showLine:false,
-    pointRadius:window.matchMedia('(max-width:680px)').matches?2.6:4,
-    pointHoverRadius:window.matchMedia('(max-width:680px)').matches?5:7,
-    pointBorderWidth:0,
+    backgroundColor:ctx=>{
+      const {ctx:cc,chartArea}=ctx.chart;
+      if(!chartArea)return COLORS[c]+'33';
+      const g=cc.createLinearGradient(0,chartArea.top,0,chartArea.bottom);
+      g.addColorStop(0,COLORS[c]+(dark?'59':'40'));
+      g.addColorStop(1,COLORS[c]+'00');
+      return g;
+    },
+    showLine:true,
+    fill:'origin',
+    tension:0.35,
+    borderWidth:2.5,
+    borderCapStyle:'round',
+    borderJoinStyle:'round',
+    pointRadius:ctx=>ctx.dataIndex===ctx.dataset.data.length-1?(small?4.5:5.5):(small?2.2:3),
+    pointHoverRadius:small?6:7,
+    pointBorderWidth:1.5,
+    pointBorderColor:'#ffffff',
     pointBackgroundColor:COLORS[c],
     pointHoverBackgroundColor:COLORS[c],
     pointHoverBorderColor:'#ffffff'
@@ -157,12 +195,21 @@ function renderChart(){
     maintainAspectRatio:false,
     interaction:{mode:'nearest',intersect:false},
     animation:{duration:600,easing:'easeOutQuart'},
+    onClick:(event,elements)=>{
+      if(!elements.length){hideTooltip();return}
+      const el=elements[0];const k=el.datasetIndex+':'+el.index;
+      if(tooltipShownKey===k){hideTooltip();return}
+      tooltipShownKey=k;
+      clearTimeout(tooltipTimer);
+      tooltipTimer=setTimeout(hideTooltip,2500);
+    },
     plugins:{
       legend:{display:false},
       tooltip:{
         backgroundColor:'#27334d',
         padding:12,
         displayColors:true,
+        cornerRadius:10,
         callbacks:{
           title:items=>items.length?items[0].raw.x.toFixed(1)+'세 · '+items[0].raw.date:'',
           label:item=>item.dataset.label+'  '+item.raw.y+(key==='height'?' cm':' kg')
@@ -190,7 +237,7 @@ function renderChart(){
     chart.options=options;
     chart.update('none');
   }else{
-    chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options});
+    chart=new Chart($('compareChart'),{type:'scatter',data:{datasets},options,plugins:[lastLabelPlugin]});
   }
 }
 function renderRecent(){
